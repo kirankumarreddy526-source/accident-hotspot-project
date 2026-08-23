@@ -1,0 +1,267 @@
+{
+  "total_accidents": 10000,
+  "total_casualties": 49882,
+  "avg_casualties": 4.99,
+  "high_severity_pct": 54.4,
+  "accuracy": 51.8,
+  "accidents_by_location": [
+    {
+      "Location": "Beijing, China",
+      "accidents": 1014,
+      "casualties": 5233
+    },
+    {
+      "Location": "Berlin, Germany",
+      "accidents": 958,
+      "casualties": 4827
+    },
+    {
+      "Location": "London, UK",
+      "accidents": 1000,
+      "casualties": 4924
+    },
+    {
+      "Location": "Mumbai, India",
+      "accidents": 987,
+      "casualties": 4821
+    },
+    {
+      "Location": "New York, USA",
+      "accidents": 1016,
+      "casualties": 4992
+    },
+    {
+      "Location": "Paris, France",
+      "accidents": 995,
+      "casualties": 5004
+    },
+    {
+      "Location": "Sydney, Australia",
+      "accidents": 1006,
+      "casualties": 4937
+    },
+    {
+      "Location": "S\u00e3o Paulo, Brazil",
+      "accidents": 1032,
+      "casualties": 5124
+    },
+    {
+      "Location": "Tokyo, Japan",
+      "accidents": 989,
+      "casualties": 5017
+    },
+    {
+      "Location": "Toronto, Canada",
+      "accidents": 1003,
+      "casualties": 5003
+    }
+  ],
+  "accidents_by_weather": {
+    "Rain": 1681,
+    "Clear": 1674,
+    "Hail": 1673,
+    "Snow": 1667,
+    "Fog": 1660,
+    "Storm": 1645
+  },
+  "accidents_by_road": {
+    "Dry": 1729,
+    "Gravel": 1702,
+    "Wet": 1680,
+    "Icy": 1653,
+    "Snowy": 1618,
+    "Under Construction": 1618
+  },
+  "accidents_by_cause": {
+    "Drunk Driving": 1716,
+    "Reckless Driving": 1685,
+    "Weather Conditions": 1657,
+    "Speeding": 1656,
+    "Mechanical Failure": 1653,
+    "Distracted Driving": 1633
+  },
+  "accidents_by_hour": [
+    {
+      "Hour": 0,
+      "total": 447,
+      "severity_rate": 0.5995525727069351
+    },
+    {
+      "Hour": 1,
+      "total": 402,
+      "severity_rate": 0.5398009950248757
+    },
+    {
+      "Hour": 2,
+      "total": 397,
+      "severity_rate": 0.5491183879093199
+    },
+    {
+      "Hour": 3,
+      "total": 401,
+      "severity_rate": 0.5610972568578554
+    },
+    {
+      "Hour": 4,
+      "total": 435,
+      "severity_rate": 0.5586206896551724
+    },
+    {
+      "Hour": 5,
+      "total": 414,
+      "severity_rate": 0.5652173913043478
+    },
+    {
+      "Hour": 6,
+      "total": 434,
+      "severity_rate": 0.5092165898617511
+    },
+    {
+      "Hour": 7,
+      "total": 447,
+      "severity_rate": 0.5167785234899329
+    },
+    {
+      "Hour": 8,
+      "total": 415,
+      "severity_rate": 0.5325301204819277
+    },
+    {
+      "Hour": 9,
+      "total": 392,
+      "severity_rate": 0.5688775510204082
+    },
+    {
+      "Hour": 10,
+      "total": 425,
+      "severity_rate": 0.5247058823529411
+    },
+    {
+      "Hour": 11,
+      "total": 437,
+      "severity_rate": 0.5606407322654462
+    },
+    {
+      "Hour": 12,
+      "total": 411,
+      "severity_rate": 0.5571776155717761
+    },
+    {
+      "Hour": 13,
+      "total": 416,
+      "severity_rate": 0.5408653846153846
+    },
+    {
+      "Hour": 14,
+      "total": 395,
+      "severity_rate": 0.5215189873417722
+    },
+    {
+      "Hour": 15,
+      "total": 406,
+      "severity_rate": 0.5566502463054187
+    },
+    {
+      "Hour": 16,
+      "total": 423,
+      "severity_rate": 0.5484633569739953
+    },
+    {
+      "Hour": 17,
+      "total": 439,
+      "severity_rate": 0.49430523917995445
+    },
+    {
+      "Hour": 18,
+      "total": 434,
+      "severity_rate": 0.5622119815668203
+    },
+    {
+      "Hour": 19,
+      "total": 426,
+      "severity_rate": 0.5657276995305164
+    },
+    {
+      "Hour": 20,
+      "total": 391,
+      "severity_rate": 0.5447570332480819
+    },
+    {
+      "Hour": 21,
+      "total": 381,
+      "severity_rate": 0.5643044619422573
+    },
+    {
+      "Hour": 22,
+      "total": 401,
+      "severity_rate": 0.5087281795511222
+    },
+    {
+      "Hour": 23,
+      "total": 431,
+      "severity_rate": 0.505800464037123
+    }
+  ],
+  "accidents_by_month": {
+    "1": 817,
+    "2": 808,
+    "3": 840,
+    "4": 765,
+    "5": 874,
+    "6": 864,
+    "7": 836,
+    "8": 834,
+    "9": 869,
+    "10": 822,
+    "11": 828,
+    "12": 843
+  },
+  "feature_importance": {
+    "Location_enc": 0.12557457224046384,
+    "Weather Condition_enc": 0.10924268760967565,
+    "Road Condition_enc": 0.10722025844141156,
+    "Cause_enc": 0.10118399851278842,
+    "Vehicles Involved": 0.09321116060903277,
+    "Hour": 0.17540704998553722,
+    "Month": 0.14599101734690745,
+    "DayOfWeek": 0.09959814464928331,
+    "IsNight": 0.024620349367149796,
+    "IsWeekend": 0.017950761237750072
+  },
+  "locations": [
+    "Beijing, China",
+    "Berlin, Germany",
+    "London, UK",
+    "Mumbai, India",
+    "New York, USA",
+    "Paris, France",
+    "Sydney, Australia",
+    "S\u00e3o Paulo, Brazil",
+    "Tokyo, Japan",
+    "Toronto, Canada"
+  ],
+  "weather_conditions": [
+    "Clear",
+    "Fog",
+    "Hail",
+    "Rain",
+    "Snow",
+    "Storm"
+  ],
+  "road_conditions": [
+    "Dry",
+    "Gravel",
+    "Icy",
+    "Snowy",
+    "Under Construction",
+    "Wet"
+  ],
+  "causes": [
+    "Distracted Driving",
+    "Drunk Driving",
+    "Mechanical Failure",
+    "Reckless Driving",
+    "Speeding",
+    "Weather Conditions"
+  ]
+}

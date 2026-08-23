@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Road Accident Hotspot Analysis</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════════════
+   TOKENS
+═══════════════════════════════════════════ */
+:root {
+  --bg:       #0a0c0f;
+  --surface:  #111419;
+  --border:   #1e2430;
+  --border2:  #252d3a;
+  --text:     #e8eaf0;
+  --muted:    #6b7590;
+  --accent:   #e84855;
+  --accent2:  #ff9f43;
+  --accent3:  #00d2d3;
+  --accent4:  #54a0ff;
+  --green:    #1dd1a1;
+  --red:      #e84855;
+  --font:     'Space Grotesk', sans-serif;
+  --mono:     'JetBrains Mono', monospace;
+  --radius:   12px;
+  --radius-sm:8px;
+  --shadow:   0 4px 24px rgba(0,0,0,.5);
+}
+
+/* ═══════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ═══════════════════════════════════════════
+   SCROLLBAR
+═══════════════════════════════════════════ */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ═══════════════════════════════════════════
+   HEADER
+═══════════════════════════════════════════ */
+header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(10,12,15,0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 64px;
+}
+.logo {
+  display: flex; align-items: center; gap: .75rem;
+}
+.logo-icon {
+  width: 36px; height: 36px;
+  background: var(--accent);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+.logo-text { font-weight: 700; font-size: 1rem; letter-spacing: -.01em; }
+.logo-sub { font-size: .72rem; color: var(--muted); font-weight: 400; }
+nav { display: flex; gap: .25rem; }
+nav a {
+  padding: .4rem .85rem;
+  border-radius: 6px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: .82rem;
+  font-weight: 500;
+  transition: all .15s;
+  cursor: pointer;
+}
+nav a:hover, nav a.active { color: var(--text); background: var(--border); }
+.badge {
+  background: var(--accent);
+  color: #fff;
+  font-size: .65rem;
+  padding: .15rem .4rem;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-weight: 600;
+}
+
+/* ═══════════════════════════════════════════
+   HERO
+═══════════════════════════════════════════ */
+.hero {
+  padding: 3rem 2rem 2rem;
+  border-bottom: 1px solid var(--border);
+  background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(232,72,85,.12), transparent);
+  position: relative; overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent,
+    transparent 79px,
+    rgba(255,255,255,.025) 80px
+  ),
+  repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 79px,
+    rgba(255,255,255,.025) 80px
+  );
+  pointer-events: none;
+}
+.hero-inner { max-width: 1400px; margin: 0 auto; position: relative; }
+.hero-tag {
+  display: inline-flex; align-items: center; gap: .5rem;
+  background: rgba(232,72,85,.1);
+  border: 1px solid rgba(232,72,85,.3);
+  color: var(--accent);
+  font-size: .75rem;
+  font-weight: 600;
+  padding: .35rem .75rem;
+  border-radius: 20px;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+.hero-tag::before { content: '●'; font-size: .5rem; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+.hero h1 {
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -.03em;
+  margin-bottom: .75rem;
+}
+.hero h1 span { color: var(--accent); }
+.hero p {
+  color: var(--muted);
+  font-size: 1rem;
+  max-width: 560px;
+  margin-bottom: 2rem;
+}
+.hero-meta {
+  display: flex; gap: 2rem; flex-wrap: wrap;
+}
+.hero-meta-item { font-size: .8rem; color: var(--muted); }
+.hero-meta-item strong { color: var(--text); font-family: var(--mono); font-size: .95rem; }
+
+/* ═══════════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════════ */
+main { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+section { margin-bottom: 2.5rem; }
+.section-title {
+  font-size: .7rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 1rem;
+  display: flex; align-items: center; gap: .75rem;
+}
+.section-title::after { content:''; flex: 1; height: 1px; background: var(--border); }
+
+/* ═══════════════════════════════════════════
+   STAT CARDS ROW
+═══════════════════════════════════════════ */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.5rem;
+  position: relative;
+  overflow: hidden;
+  transition: border-color .2s, transform .2s;
+}
+.stat-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+.stat-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--accent-color, var(--accent));
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.stat-label {
+  font-size: .72rem;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--muted);
+  font-weight: 600;
+  margin-bottom: .5rem;
+}
+.stat-value {
+  font-family: var(--mono);
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1;
+  margin-bottom: .3rem;
+}
+.stat-sub { font-size: .78rem; color: var(--muted); }
+
+/* ═══════════════════════════════════════════
+   CHARTS GRID
+═══════════════════════════════════════════ */
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+.charts-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+}
+@media (max-width: 900px) {
+  .charts-grid, .charts-grid-3 { grid-template-columns: 1fr; }
+}
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+}
+.chart-card.wide { grid-column: 1 / -1; }
+.chart-title {
+  font-size: .88rem;
+  font-weight: 600;
+  margin-bottom: 1.25rem;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.chart-title span { font-size: .72rem; color: var(--muted); font-weight: 400; }
+.chart-wrap { position: relative; height: 240px; }
+.chart-wrap-sm { position: relative; height: 200px; }
+
+/* ═══════════════════════════════════════════
+   HOTSPOT TABLE
+═══════════════════════════════════════════ */
+.table-wrap {
+  overflow-x: auto;
+  border-radius: var(--radius);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .84rem;
+}
+thead th {
+  background: var(--border);
+  padding: .75rem 1rem;
+  text-align: left;
+  font-size: .7rem;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+}
+tbody td {
+  padding: .75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+tbody tr:hover td { background: rgba(255,255,255,.02); }
+tbody tr:last-child td { border-bottom: none; }
+.rank-num {
+  font-family: var(--mono);
+  color: var(--muted);
+  font-size: .78rem;
+}
+.loc-name { font-weight: 500; }
+.bar-cell { display: flex; align-items: center; gap: .75rem; }
+.bar-bg {
+  flex: 1; height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width .6s cubic-bezier(.25,.46,.45,.94);
+}
+.pill {
+  display: inline-block;
+  padding: .2rem .6rem;
+  border-radius: 20px;
+  font-size: .7rem;
+  font-weight: 600;
+}
+.pill-red   { background: rgba(232,72,85,.15); color: var(--accent); }
+.pill-amber { background: rgba(255,159,67,.15); color: var(--accent2); }
+.pill-green { background: rgba(29,209,161,.15); color: var(--green); }
+
+/* ═══════════════════════════════════════════
+   PREDICTOR
+═══════════════════════════════════════════ */
+.predictor-grid {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 1.5rem;
+}
+@media (max-width: 900px) { .predictor-grid { grid-template-columns: 1fr; } }
+.form-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 2rem;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+@media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+.field { display: flex; flex-direction: column; gap: .4rem; }
+.field label {
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.field select, .field input[type="range"], .field input[type="number"] {
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: .88rem;
+  padding: .6rem .85rem;
+  width: 100%;
+  outline: none;
+  transition: border-color .15s;
+  -webkit-appearance: none;
+}
+.field select:focus, .field input:focus { border-color: var(--accent4); }
+.field select option { background: #1a1f2b; }
+.slider-row { display: flex; gap: .75rem; align-items: center; }
+.slider-row input[type="range"] {
+  padding: 0; cursor: pointer;
+  accent-color: var(--accent);
+}
+.slider-val {
+  font-family: var(--mono);
+  font-size: .88rem;
+  min-width: 28px;
+  text-align: right;
+  color: var(--accent);
+}
+.predict-btn {
+  margin-top: 1.5rem;
+  width: 100%;
+  background: var(--accent);
+  border: none;
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-family: var(--font);
+  font-size: .92rem;
+  font-weight: 700;
+  padding: .9rem;
+  cursor: pointer;
+  letter-spacing: .02em;
+  transition: opacity .15s, transform .1s;
+  display: flex; align-items: center; justify-content: center; gap: .5rem;
+}
+.predict-btn:hover { opacity: .9; }
+.predict-btn:active { transform: scale(.98); }
+.predict-btn.loading { opacity: .7; pointer-events: none; }
+
+/* Result card */
+.result-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 2rem;
+  display: flex; flex-direction: column; gap: 1.25rem;
+}
+.result-empty {
+  flex: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: .75rem; text-align: center; color: var(--muted);
+  min-height: 300px;
+}
+.result-empty svg { opacity: .25; }
+.result-severity {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.severity-badge {
+  font-family: var(--mono);
+  font-size: 1.5rem;
+  font-weight: 700;
+  padding: .5rem 1.25rem;
+  border-radius: var(--radius-sm);
+}
+.severity-badge.high { background: rgba(232,72,85,.15); color: var(--red); }
+.severity-badge.low  { background: rgba(29,209,161,.15); color: var(--green); }
+.confidence-ring { text-align: right; }
+.confidence-ring .val { font-family: var(--mono); font-size: 1.75rem; font-weight: 600; }
+.confidence-ring .lbl { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
+
+.prob-bar-wrap { display: flex; flex-direction: column; gap: .5rem; }
+.prob-row { display: flex; align-items: center; gap: .75rem; font-size: .82rem; }
+.prob-label { min-width: 40px; color: var(--muted); font-weight: 500; }
+.prob-bg { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.prob-fill { height: 100%; border-radius: 4px; transition: width .6s ease; }
+.prob-fill.low-fill  { background: var(--green); }
+.prob-fill.high-fill { background: var(--red); }
+.prob-pct { font-family: var(--mono); font-size: .8rem; min-width: 38px; text-align: right; }
+
+.risk-list { display: flex; flex-direction: column; gap: .6rem; }
+.risk-item {
+  display: flex; align-items: flex-start; gap: .6rem;
+  font-size: .82rem; color: var(--muted);
+  background: rgba(255,159,67,.05);
+  border: 1px solid rgba(255,159,67,.15);
+  border-radius: var(--radius-sm);
+  padding: .6rem .85rem;
+}
+.risk-item::before { content: '⚠'; font-size: .8rem; color: var(--accent2); flex-shrink: 0; margin-top: 1px; }
+
+/* ═══════════════════════════════════════════
+   IMPORTANCE BAR
+═══════════════════════════════════════════ */
+.importance-grid {
+  display: flex; flex-direction: column; gap: .75rem;
+}
+.imp-row { display: flex; align-items: center; gap: 1rem; font-size: .83rem; }
+.imp-label { min-width: 180px; color: var(--muted); font-weight: 500; }
+.imp-bg { flex: 1; height: 10px; background: var(--border); border-radius: 5px; overflow: hidden; }
+.imp-fill { height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--accent4), var(--accent3)); transition: width .8s ease; }
+.imp-val { font-family: var(--mono); font-size: .78rem; min-width: 40px; text-align: right; color: var(--accent3); }
+
+/* ═══════════════════════════════════════════
+   TABS
+═══════════════════════════════════════════ */
+.tabs { display: flex; gap: .25rem; margin-bottom: 1.5rem; }
+.tab-btn {
+  padding: .45rem .9rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: .82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .15s;
+}
+.tab-btn:hover { color: var(--text); border-color: var(--border2); }
+.tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+/* ═══════════════════════════════════════════
+   FOOTER
+═══════════════════════════════════════════ */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 1.5rem 2rem;
+  text-align: center;
+  font-size: .78rem;
+  color: var(--muted);
+}
+footer span { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ─────────────────────────────── -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">🚨</div>
+    <div>
+      <div class="logo-text">AccidentIQ</div>
+      <div class="logo-sub">Foundations of Data Science · VIT</div>
+    </div>
+  </div>
+  <nav>
+    <a class="active" onclick="scrollTo('overview')">Overview</a>
+    <a onclick="scrollTo('analysis')">Analysis</a>
+    <a onclick="scrollTo('hotspots')">Hotspots</a>
+    <a onclick="scrollTo('predict')">Predictor</a>
+    <a onclick="scrollTo('model')">Model</a>
+  </nav>
+  <span class="badge">RF · 52% Acc</span>
+</header>
+
+<!-- ── HERO ───────────────────────────────── -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-tag">Predictive Analytics</div>
+    <h1>Road Accident<br/><span>Hotspot Detection</span></h1>
+    <p>Exploratory &amp; predictive analysis of global traffic accidents using Random Forest classification and K-Means clustering on 10,000 real-world incidents.</p>
+    <div class="hero-meta">
+      <div class="hero-meta-item"><strong>10,000</strong><br/>Accident Records</div>
+      <div class="hero-meta-item"><strong>10</strong><br/>Global Cities</div>
+      <div class="hero-meta-item"><strong>6</strong><br/>Accident Causes</div>
+      <div class="hero-meta-item"><strong>Random Forest</strong><br/>ML Model</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── MAIN ───────────────────────────────── -->
+<main>
+
+  <!-- KPI CARDS -->
+  <section id="overview">
+    <div class="section-title">Key Metrics</div>
+    <div class="stats-grid" id="kpi-grid">
+      <div class="stat-card" style="--accent-color: var(--accent)">
+        <div class="stat-label">Total Accidents</div>
+        <div class="stat-value" id="kpi-total">—</div>
+        <div class="stat-sub">Across 10 global cities</div>
+      </div>
+      <div class="stat-card" style="--accent-color: var(--accent2)">
+        <div class="stat-label">Total Casualties</div>
+        <div class="stat-value" id="kpi-casualties">—</div>
+        <div class="stat-sub">Avg <span id="kpi-avg">—</span> per incident</div>
+      </div>
+      <div class="stat-card" style="--accent-color: var(--red)">
+        <div class="stat-label">High Severity Rate</div>
+        <div class="stat-value" id="kpi-severity">—</div>
+        <div class="stat-sub">Casualties ≥ 5</div>
+      </div>
+      <div class="stat-card" style="--accent-color: var(--accent3)">
+        <div class="stat-label">Model Accuracy</div>
+        <div class="stat-value" id="kpi-acc">—</div>
+        <div class="stat-sub">Random Forest classifier</div>
+      </div>
+      <div class="stat-card" style="--accent-color: var(--accent4)">
+        <div class="stat-label">Top Cause</div>
+        <div class="stat-value" style="font-size:1.1rem" id="kpi-cause">—</div>
+        <div class="stat-sub">Most frequent accident cause</div>
+      </div>
+      <div class="stat-card" style="--accent-color: var(--green)">
+        <div class="stat-label">Peak Hour</div>
+        <div class="stat-value" id="kpi-hour">—</div>
+        <div class="stat-sub">Highest accident frequency</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ANALYSIS CHARTS -->
+  <section id="analysis">
+    <div class="section-title">Exploratory Analysis</div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('tab-overview')">Overview</button>
+      <button class="tab-btn" onclick="switchTab('tab-time')">Time Patterns</button>
+      <button class="tab-btn" onclick="switchTab('tab-conditions')">Conditions</button>
+    </div>
+
+    <div id="tab-overview" class="tab-pane active">
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-title">Accidents by Location <span>Total count</span></div>
+          <div class="chart-wrap"><canvas id="chart-location"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Accident Causes <span>Distribution</span></div>
+          <div class="chart-wrap"><canvas id="chart-cause"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-time" class="tab-pane">
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-title">Accidents by Hour of Day <span>24h distribution</span></div>
+          <div class="chart-wrap"><canvas id="chart-hour"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Accidents by Month <span>Seasonal trends</span></div>
+          <div class="chart-wrap"><canvas id="chart-month"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-conditions" class="tab-pane">
+      <div class="charts-grid-3">
+        <div class="chart-card">
+          <div class="chart-title">Weather Conditions <span></span></div>
+          <div class="chart-wrap-sm"><canvas id="chart-weather"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Road Conditions <span></span></div>
+          <div class="chart-wrap-sm"><canvas id="chart-road"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Severity by Weather <span>High severity %</span></div>
+          <div class="chart-wrap-sm"><canvas id="chart-sev-weather"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOTSPOT TABLE -->
+  <section id="hotspots">
+    <div class="section-title">City Hotspot Ranking</div>
+    <div class="chart-card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>City</th>
+              <th>Accidents</th>
+              <th>Total Casualties</th>
+              <th>Casualty Rate</th>
+              <th>Risk Level</th>
+            </tr>
+          </thead>
+          <tbody id="hotspot-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PREDICTOR -->
+  <section id="predict">
+    <div class="section-title">Accident Severity Predictor</div>
+    <div class="predictor-grid">
+      <div class="form-card">
+        <div class="chart-title" style="margin-bottom:1.5rem">Enter Incident Parameters</div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Location</label>
+            <select id="f-location"></select>
+          </div>
+          <div class="field">
+            <label>Cause</label>
+            <select id="f-cause"></select>
+          </div>
+          <div class="field">
+            <label>Weather Condition</label>
+            <select id="f-weather"></select>
+          </div>
+          <div class="field">
+            <label>Road Condition</label>
+            <select id="f-road"></select>
+          </div>
+          <div class="field">
+            <label>Vehicles Involved: <span id="f-veh-val" style="color:var(--accent);font-family:var(--mono)">3</span></label>
+            <div class="slider-row">
+              <input type="range" id="f-vehicles" min="1" max="5" value="3"
+                oninput="document.getElementById('f-veh-val').textContent=this.value"/>
+            </div>
+          </div>
+          <div class="field">
+            <label>Hour of Day: <span id="f-hour-val" style="color:var(--accent);font-family:var(--mono)">12:00</span></label>
+            <div class="slider-row">
+              <input type="range" id="f-hour" min="0" max="23" value="12"
+                oninput="document.getElementById('f-hour-val').textContent=this.value.padStart(2,'0')+':00'"/>
+            </div>
+          </div>
+        </div>
+        <button class="predict-btn" onclick="runPredict()" id="pred-btn">
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+          Predict Severity
+        </button>
+      </div>
+
+      <div class="result-card" id="result-card">
+        <div class="result-empty" id="result-empty">
+          <svg width="48" height="48" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+          </svg>
+          <div>Configure parameters<br/>and run prediction</div>
+        </div>
+        <div id="result-content" style="display:none">
+          <div class="result-severity">
+            <div>
+              <div style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.4rem">Predicted Severity</div>
+              <div class="severity-badge" id="r-severity">HIGH</div>
+            </div>
+            <div class="confidence-ring">
+              <div class="val" id="r-conf">—</div>
+              <div class="lbl">Confidence</div>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.75rem">Probability Distribution</div>
+            <div class="prob-bar-wrap">
+              <div class="prob-row">
+                <span class="prob-label">Low</span>
+                <div class="prob-bg"><div class="prob-fill low-fill" id="r-plow" style="width:50%"></div></div>
+                <span class="prob-pct" id="r-plow-pct">50%</span>
+              </div>
+              <div class="prob-row">
+                <span class="prob-label">High</span>
+                <div class="prob-bg"><div class="prob-fill high-fill" id="r-phigh" style="width:50%"></div></div>
+                <span class="prob-pct" id="r-phigh-pct">50%</span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.75rem">Risk Factors</div>
+            <div class="risk-list" id="r-factors"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODEL DETAILS -->
+  <section id="model">
+    <div class="section-title">Model Insights</div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">Feature Importance <span>Random Forest</span></div>
+        <div class="importance-grid" id="importance-chart"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Model Overview <span>Architecture</span></div>
+        <div style="display:flex;flex-direction:column;gap:.85rem;font-size:.84rem;">
+          <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem;">
+            <div style="color:var(--muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;margin-bottom:.4rem">Algorithm</div>
+            <div style="font-weight:600;font-family:var(--mono)">Random Forest Classifier</div>
+            <div style="color:var(--muted);font-size:.78rem;margin-top:.25rem">Ensemble of 100 decision trees, max depth 10</div>
+          </div>
+          <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem;">
+            <div style="color:var(--muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;margin-bottom:.4rem">Target Variable</div>
+            <div style="font-weight:600;font-family:var(--mono)">Severity (Binary)</div>
+            <div style="color:var(--muted);font-size:.78rem;margin-top:.25rem">HIGH: Casualties ≥ 5 &nbsp;|&nbsp; LOW: Casualties &lt; 5</div>
+          </div>
+          <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem;">
+            <div style="color:var(--muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;margin-bottom:.4rem">Train / Test Split</div>
+            <div style="font-weight:600;font-family:var(--mono)">80% / 20%</div>
+            <div style="color:var(--muted);font-size:.78rem;margin-top:.25rem">8,000 training · 2,000 testing · random_state=42</div>
+          </div>
+          <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem;">
+            <div style="color:var(--muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;margin-bottom:.4rem">Clustering</div>
+            <div style="font-weight:600;font-family:var(--mono)">K-Means (k=10)</div>
+            <div style="color:var(--muted);font-size:.78rem;margin-top:.25rem">Groups incidents into 10 behavioural clusters</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Built for <span>Foundations of Data Science</span> · VIT · Dataset: Global Traffic Accidents (10,000 records)
+</footer>
+
+<!-- ── SCRIPTS ─────────────────────────────── -->
+<script>
+/* ── helpers ───────────────────────────────────────────── */
+function scrollTo(id){ document.getElementById(id)?.scrollIntoView({behavior:'smooth'}); }
+function switchTab(id){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+}
+const COLORS = ['#e84855','#ff9f43','#54a0ff','#00d2d3','#1dd1a1','#a29bfe','#fd79a8','#fdcb6e','#6c5ce7','#00cec9'];
+const MONTH_NAMES = ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function makeChart(id, type, labels, data, opts={}){
+  const ctx = document.getElementById(id)?.getContext('2d');
+  if(!ctx) return;
+  return new Chart(ctx,{
+    type,
+    data:{ labels, datasets:[{
+      data,
+      backgroundColor: opts.colors || COLORS.map(c=>c+'99'),
+      borderColor: opts.borders || COLORS,
+      borderWidth: opts.borderWidth ?? 1.5,
+      borderRadius: opts.borderRadius ?? 4,
+      fill: opts.fill ?? false,
+      tension: opts.tension ?? 0.4,
+      pointRadius: opts.pointRadius ?? 3,
+    }]},
+    options:{
+      responsive: true, maintainAspectRatio: false,
+      animation:{ duration:600 },
+      plugins:{
+        legend:{ display: opts.legend ?? false,
+          labels:{ color:'#6b7590', font:{family:'Space Grotesk',size:11} } },
+        tooltip:{ backgroundColor:'#111419', borderColor:'#1e2430', borderWidth:1,
+          titleColor:'#e8eaf0', bodyColor:'#6b7590', cornerRadius:8 },
+      },
+      scales: type==='pie'||type==='doughnut' ? {} : {
+        x:{ grid:{ color:'rgba(255,255,255,.04)' }, ticks:{ color:'#6b7590', font:{family:'Space Grotesk',size:11} } },
+        y:{ grid:{ color:'rgba(255,255,255,.04)' }, ticks:{ color:'#6b7590', font:{family:'Space Grotesk',size:11} } },
+      },
+      ...opts.extra
+    }
+  });
+}
+
+/* ── Load and render dashboard ─────────────────────────── */
+async function loadDashboard(){
+  const res = await fetch('/api/summary');
+  const d = await res.json();
+
+  /* KPIs */
+  document.getElementById('kpi-total').textContent = d.total_accidents.toLocaleString();
+  document.getElementById('kpi-casualties').textContent = d.total_casualties.toLocaleString();
+  document.getElementById('kpi-avg').textContent = d.avg_casualties;
+  document.getElementById('kpi-severity').textContent = d.high_severity_pct + '%';
+  document.getElementById('kpi-acc').textContent = d.accuracy + '%';
+  const topCause = Object.entries(d.accidents_by_cause).sort((a,b)=>b[1]-a[1])[0][0];
+  document.getElementById('kpi-cause').textContent = topCause.split(' ')[0];
+  const hourData = d.accidents_by_hour.sort((a,b)=>b.total-a.total)[0];
+  document.getElementById('kpi-hour').textContent = String(hourData.Hour??0).padStart(2,'0')+':00';
+
+  /* Chart: Location */
+  const locs = d.accidents_by_location.sort((a,b)=>b.accidents-a.accidents);
+  makeChart('chart-location','bar',
+    locs.map(l=>l.Location.split(',')[0]),
+    locs.map(l=>l.accidents),
+    { colors: COLORS.map(c=>c+'bb'), borders: COLORS }
+  );
+
+  /* Chart: Cause */
+  const causeE = Object.entries(d.accidents_by_cause);
+  makeChart('chart-cause','doughnut',
+    causeE.map(e=>e[0]),
+    causeE.map(e=>e[1]),
+    { legend:true, colors: COLORS.map(c=>c+'cc'), borders: COLORS }
+  );
+
+  /* Chart: Hour */
+  const hd = d.accidents_by_hour.sort((a,b)=>(a.Hour??0)-(b.Hour??0));
+  makeChart('chart-hour','line',
+    hd.map(h=>String(h.Hour??0).padStart(2,'0')+':00'),
+    hd.map(h=>h.total),
+    { colors:['rgba(84,160,255,.15)'], borders:['#54a0ff'], fill:true, tension:0.4, pointRadius:2 }
+  );
+
+  /* Chart: Month */
+  const md = Object.entries(d.accidents_by_month).sort((a,b)=>+a[0]-+b[0]);
+  makeChart('chart-month','bar',
+    md.map(m=>MONTH_NAMES[+m[0]]),
+    md.map(m=>m[1]),
+    { colors:COLORS.map(c=>c+'99'), borders:COLORS }
+  );
+
+  /* Chart: Weather */
+  const we = Object.entries(d.accidents_by_weather);
+  makeChart('chart-weather','doughnut',
+    we.map(e=>e[0]), we.map(e=>e[1]),
+    { legend:true, colors:COLORS.map(c=>c+'cc'), borders:COLORS }
+  );
+
+  /* Chart: Road */
+  const re = Object.entries(d.accidents_by_road);
+  makeChart('chart-road','doughnut',
+    re.map(e=>e[0]), re.map(e=>e[1]),
+    { legend:true, colors:COLORS.slice(3).map(c=>c+'cc'), borders:COLORS.slice(3) }
+  );
+
+  /* Chart: Severity by Weather (placeholder using accident counts as proxy) */
+  makeChart('chart-sev-weather','bar',
+    we.map(e=>e[0]),
+    we.map(e=>+(e[1]/d.total_accidents*100).toFixed(1)),
+    { colors:['rgba(232,72,85,.7)'], borders:['#e84855'], borderWidth:2 }
+  );
+
+  /* Hotspot Table */
+  const tbody = document.getElementById('hotspot-table');
+  const maxCas = Math.max(...locs.map(l=>l.casualties));
+  locs.forEach((l,i)=>{
+    const rate = (l.casualties/l.accidents).toFixed(2);
+    const riskLevel = rate >= 6 ? ['HIGH','pill-red'] : rate >= 4 ? ['MED','pill-amber'] : ['LOW','pill-green'];
+    const fillPct = Math.round(l.casualties/maxCas*100);
+    tbody.innerHTML += `
+      <tr>
+        <td class="rank-num">${i+1}</td>
+        <td class="loc-name">${l.Location}</td>
+        <td><span style="font-family:var(--mono)">${l.accidents.toLocaleString()}</span></td>
+        <td>
+          <div class="bar-cell">
+            <div class="bar-bg"><div class="bar-fill" style="width:${fillPct}%"></div></div>
+            <span style="font-family:var(--mono);font-size:.82rem">${l.casualties.toLocaleString()}</span>
+          </div>
+        </td>
+        <td><span style="font-family:var(--mono)">${rate}</span></td>
+        <td><span class="pill ${riskLevel[1]}">${riskLevel[0]}</span></td>
+      </tr>`;
+  });
+
+  /* Feature Importance */
+  const fi = Object.entries(d.feature_importance).sort((a,b)=>b[1]-a[1]);
+  const maxFi = fi[0][1];
+  const labels = {
+    'Location_enc':'Location','Weather Condition_enc':'Weather Condition',
+    'Road Condition_enc':'Road Condition','Cause_enc':'Accident Cause',
+    'Vehicles Involved':'Vehicles Involved','Hour':'Hour of Day',
+    'Month':'Month','DayOfWeek':'Day of Week',
+    'IsNight':'Night Time','IsWeekend':'Weekend'
+  };
+  const wrap = document.getElementById('importance-chart');
+  fi.forEach(([k,v])=>{
+    const pct = (v/maxFi*100).toFixed(0);
+    wrap.innerHTML += `
+      <div class="imp-row">
+        <span class="imp-label">${labels[k]||k}</span>
+        <div class="imp-bg"><div class="imp-fill" style="width:${pct}%"></div></div>
+        <span class="imp-val">${(v*100).toFixed(1)}%</span>
+      </div>`;
+  });
+
+  /* Populate selects */
+  const fillSelect = (id, items) => {
+    const el = document.getElementById(id);
+    items.forEach(v=>{ const o=document.createElement('option'); o.value=o.textContent=v; el.appendChild(o); });
+  };
+  fillSelect('f-location', d.locations);
+  fillSelect('f-weather', d.weather_conditions);
+  fillSelect('f-road', d.road_conditions);
+  fillSelect('f-cause', d.causes);
+}
+
+/* ── Predict ───────────────────────────────────────────── */
+async function runPredict(){
+  const btn = document.getElementById('pred-btn');
+  btn.classList.add('loading');
+  btn.textContent = 'Predicting…';
+
+  const payload = {
+    location:  document.getElementById('f-location').value,
+    weather:   document.getElementById('f-weather').value,
+    road:      document.getElementById('f-road').value,
+    cause:     document.getElementById('f-cause').value,
+    vehicles:  +document.getElementById('f-vehicles').value,
+    hour:      +document.getElementById('f-hour').value,
+  };
+
+  try {
+    const res  = await fetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const data = await res.json();
+
+    document.getElementById('result-empty').style.display = 'none';
+    const rc = document.getElementById('result-content');
+    rc.style.display = 'block';
+
+    const sev = document.getElementById('r-severity');
+    sev.textContent = data.severity;
+    sev.className = 'severity-badge ' + (data.severity==='HIGH'?'high':'low');
+
+    document.getElementById('r-conf').textContent = data.confidence + '%';
+    document.getElementById('r-conf').style.color = data.severity==='HIGH' ? 'var(--red)' : 'var(--green)';
+
+    document.getElementById('r-plow').style.width  = data.prob_low  + '%';
+    document.getElementById('r-phigh').style.width = data.prob_high + '%';
+    document.getElementById('r-plow-pct').textContent  = data.prob_low  + '%';
+    document.getElementById('r-phigh-pct').textContent = data.prob_high + '%';
+
+    const fl = document.getElementById('r-factors');
+    fl.innerHTML = data.risk_factors.length
+      ? data.risk_factors.map(f=>`<div class="risk-item">${f}</div>`).join('')
+      : '<div style="color:var(--muted);font-size:.82rem">No specific risk factors identified.</div>';
+
+  } catch(e){ alert('Prediction failed: '+e.message); }
+
+  btn.classList.remove('loading');
+  btn.innerHTML = `<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg> Predict Severity`;
+}
+
+loadDashboard();
+</script>
+</body>
+</html>
